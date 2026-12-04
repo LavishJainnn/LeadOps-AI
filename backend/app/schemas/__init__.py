@@ -1,5 +1,14 @@
 from app.schemas.common import ErrorDetail, ErrorResponse, HealthResponse
+from app.schemas.ingest import (
+    CsvIngestPayload,
+    EmailIngestPayload,
+    IngestResponse,
+    NormalizedEvent,
+    WebIngestPayload,
+    WhatsAppIngestPayload,
+)
 from app.schemas.lead import (
+    CanonicalLead,
     ChannelType,
     LeadCreate,
     LeadDetailResponse,
@@ -12,10 +21,14 @@ from app.schemas.lead import (
 )
 
 __all__ = [
+    "CanonicalLead",
     "ChannelType",
+    "CsvIngestPayload",
+    "EmailIngestPayload",
     "ErrorDetail",
     "ErrorResponse",
     "HealthResponse",
+    "IngestResponse",
     "LeadCreate",
     "LeadDetailResponse",
     "LeadDraftSummary",
@@ -24,4 +37,7 @@ __all__ = [
     "LeadResponse",
     "LeadStatus",
     "LeadUpdate",
+    "NormalizedEvent",
+    "WebIngestPayload",
+    "WhatsAppIngestPayload",
 ]

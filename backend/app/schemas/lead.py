@@ -1,25 +1,22 @@
-import re
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, computed_field, field_validator
+
+from app.normalization import (
+    E164_PHONE_REGEX,
+    clean_optional_str,
+    normalize_e164_phone,
+    normalize_email_str,
+)
 
 LeadStatus = Literal["new", "review", "approved", "rejected"]
 ChannelType = Literal["web", "email", "whatsapp", "csv"]
 
-E164_PHONE_REGEX = re.compile(r"^\+[1-9]\d{7,14}$")
-
-
-def _clean_optional_str(value: str | None) -> str | None:
-    if value is None:
-        return None
-    stripped = value.strip()
-    return stripped if stripped else None
-
 
 class LeadBase(BaseModel):
-    """Shared validated fields for Lead payloads."""
+    """Shared canonical validated fields for Lead payloads."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -31,29 +28,26 @@ class LeadBase(BaseModel):
     @field_validator("name", "company", mode="before")
     @classmethod
     def normalize_text(cls, value: str | None) -> str | None:
-        return _clean_optional_str(value)
+        return clean_optional_str(value)
 
     @field_validator("email", mode="before")
     @classmethod
     def normalize_email(cls, value: str | None) -> str | None:
-        cleaned = _clean_optional_str(value)
-        return cleaned.lower() if cleaned else None
+        return normalize_email_str(value)
 
     @field_validator("phone", mode="before")
     @classmethod
     def validate_phone(cls, value: str | None) -> str | None:
-        cleaned = _clean_optional_str(value)
-        if cleaned is None:
-            return None
-        if not E164_PHONE_REGEX.match(cleaned):
-            raise ValueError("Phone number must be in E.164 format (e.g. +919876543210)")
-        return cleaned
+        return normalize_e164_phone(value)
 
 
 class LeadCreate(LeadBase):
-    """Payload for creating a new lead."""
+    """Payload for creating a new canonical lead."""
 
     status: LeadStatus = "new"
+
+
+CanonicalLead = LeadCreate
 
 
 class LeadUpdate(LeadBase):
@@ -63,7 +57,7 @@ class LeadUpdate(LeadBase):
 
 
 class LeadResponse(BaseModel):
-    """Serialized lead summary."""
+    """Serialized canonical lead summary."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -75,6 +69,12 @@ class LeadResponse(BaseModel):
     status: LeadStatus
     created_at: datetime
     updated_at: datetime
+
+    @computed_field
+    @property
+    def missing_contact(self) -> bool:
+        """Flag leads that lack both normalized email and phone contact routes."""
+        return self.email is None and self.phone is None
 
 
 class LeadEventSummary(BaseModel):
@@ -120,3 +120,19 @@ class LeadListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+__all__ = [
+    "E164_PHONE_REGEX",
+    "LeadStatus",
+    "ChannelType",
+    "LeadBase",
+    "LeadCreate",
+    "CanonicalLead",
+    "LeadUpdate",
+    "LeadResponse",
+    "LeadEventSummary",
+    "LeadDraftSummary",
+    "LeadDetailResponse",
+    "LeadListResponse",
+]
