@@ -81,7 +81,7 @@ class CitationItem(BaseModel):
     version: int
     page_number: int | None = None
     excerpt: str
-    similarity: float
+    similarity: float | None = None
 
 
 class KnowledgeAnswerSchema(BaseModel):

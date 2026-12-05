@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.chunk import Chunk
 from app.models.document import Document
-from app.schemas.rag import RetrievedChunk
+from app.schemas.rag import CitationItem, RetrievedChunk
 
 
 class DocumentRepository:
@@ -120,3 +120,29 @@ class DocumentRepository:
                     )
                 )
         return results
+
+    def get_chunks_with_documents_by_ids(
+        self, db: Session, chunk_ids: list[UUID]
+    ) -> dict[UUID, CitationItem]:
+        """Resolve stored citation chunk IDs (including retired documents for audit history)."""
+        if not chunk_ids:
+            return {}
+        stmt = (
+            select(Chunk, Document)
+            .join(Document, Chunk.document_id == Document.id)
+            .where(Chunk.id.in_(chunk_ids))
+        )
+        rows = db.execute(stmt).all()
+        return {
+            chunk.id: CitationItem(
+                chunk_id=chunk.id,
+                document_id=document.id,
+                title=document.title,
+                source=document.source,
+                version=document.version,
+                page_number=chunk.page_number,
+                excerpt=chunk.text,
+                similarity=None,
+            )
+            for chunk, document in rows
+        }

@@ -59,5 +59,6 @@ class Run(Base):
             "event_id",
             unique=True,
             postgresql_where=text("state = 'running'"),
+            sqlite_where=text("state = 'running'"),
         ),
     )

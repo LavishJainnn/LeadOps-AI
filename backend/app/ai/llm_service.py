@@ -15,16 +15,24 @@ from app.ai.client import (
     StructuredLLMClient,
 )
 from app.ai.prompts import (
+    DRAFT_PROMPT_VERSION,
+    DRAFT_SYSTEM_INSTRUCTION,
     EXTRACTION_PROMPT_VERSION,
     EXTRACTION_SYSTEM_INSTRUCTION,
     RAG_PROMPT_VERSION,
     RAG_SYSTEM_INSTRUCTION,
+    build_draft_user_prompt,
     build_extraction_user_prompt,
     build_rag_user_prompt,
 )
 from app.config import Settings, get_settings
 from app.rag.context import ABSTENTION_ANSWER
-from app.schemas.extraction import LeadExtractionPayload, LeadExtractionSchema
+from app.schemas.draft import DraftGenerationPayload, DraftGenerationSchema
+from app.schemas.extraction import (
+    LeadExtractionPayload,
+    LeadExtractionSchema,
+    StoredLeadExtraction,
+)
 from app.schemas.rag import KnowledgeAnswerSchema
 
 logger = logging.getLogger("leadops.ai")
@@ -58,6 +66,22 @@ class GroundedAnswerExecutionResult:
     output_tokens: int | None = None
 
 
+@dataclass(frozen=True)
+class DraftGenerationExecutionResult:
+    """Validated grounded draft reply along with verified citations and telemetry."""
+
+    body: str
+    citation_chunk_ids: list[str]
+    abstained: bool
+    clarification_needed: bool
+    latency_ms: int
+    attempts: int
+    model: str
+    prompt_version: str
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+
+
 class LLMService:
     """Orchestrates bounded retries, structured JSON parsing, and Pydantic validation."""
 
@@ -80,6 +104,7 @@ class LLMService:
         self.base_delay_seconds = max(0.0, self.settings.llm_retry_base_delay_seconds)
         self.prompt_version = self.settings.extraction_prompt_version or EXTRACTION_PROMPT_VERSION
         self.rag_prompt_version = self.settings.rag_prompt_version or RAG_PROMPT_VERSION
+        self.draft_prompt_version = self.settings.draft_prompt_version or DRAFT_PROMPT_VERSION
         self._sleep = sleep_fn
         self._random = random_fn
 
@@ -241,6 +266,76 @@ class LLMService:
             output_tokens=call_result.output_tokens,
         )
 
+    def generate_lead_draft(
+        self,
+        *,
+        message: str,
+        extraction: StoredLeadExtraction,
+        context_xml: str,
+        allowed_chunk_ids: set[str],
+    ) -> DraftGenerationExecutionResult:
+        """Generate a grounded sales reply draft and strictly validate cited chunk IDs."""
+        start = time.monotonic()
+        user_prompt = build_draft_user_prompt(
+            message=message,
+            category=extraction.category,
+            requirements=extraction.requirements,
+            budget_inr=extraction.budget_inr,
+            urgency=extraction.urgency,
+            qualification=extraction.qualification,
+            context_xml=context_xml,
+            max_chars=self.settings.llm_max_input_chars,
+        )
+
+        attempts = 0
+        try:
+            call_result, attempts = self._call_with_retries(
+                system_instruction=DRAFT_SYSTEM_INSTRUCTION,
+                user_prompt=user_prompt,
+                response_schema=DraftGenerationSchema,
+            )
+            validated = self._parse_and_validate_draft(
+                call_result.raw_text, allowed_chunk_ids=allowed_chunk_ids
+            )
+        except Exception as exc:
+            latency_ms = max(0, int((time.monotonic() - start) * 1000))
+            error_code = getattr(exc, "code", type(exc).__name__)
+            logger.warning(
+                "Draft generation failed model=%s prompt_version=%s latency_ms=%s attempts=%s error_code=%s",
+                self.client.model,
+                self.draft_prompt_version,
+                latency_ms,
+                attempts,
+                error_code,
+            )
+            raise
+
+        latency_ms = max(0, int((time.monotonic() - start) * 1000))
+        logger.info(
+            "Draft generation succeeded model=%s prompt_version=%s abstained=%s clarification_needed=%s citations=%s latency_ms=%s attempts=%s input_tokens=%s output_tokens=%s",
+            self.client.model,
+            self.draft_prompt_version,
+            validated.abstained,
+            validated.clarification_needed,
+            len(validated.citation_chunk_ids),
+            latency_ms,
+            attempts,
+            call_result.input_tokens,
+            call_result.output_tokens,
+        )
+        return DraftGenerationExecutionResult(
+            body=validated.body,
+            citation_chunk_ids=validated.citation_chunk_ids,
+            abstained=validated.abstained,
+            clarification_needed=validated.clarification_needed,
+            latency_ms=latency_ms,
+            attempts=attempts,
+            model=self.client.model,
+            prompt_version=self.draft_prompt_version,
+            input_tokens=call_result.input_tokens,
+            output_tokens=call_result.output_tokens,
+        )
+
     @classmethod
     def _parse_and_validate_extraction(
         cls, raw_text: str, *, source_message: str
@@ -261,6 +356,24 @@ class LLMService:
                 "Model extraction output failed schema validation.",
             ) from exc
 
+    @staticmethod
+    def _validate_citation_ids(
+        raw_ids: list[str], *, allowed_chunk_ids: set[str]
+    ) -> list[str]:
+        deduped_ids: list[str] = []
+        seen: set[str] = set()
+        for raw_id in raw_ids:
+            cid = raw_id.strip()
+            if cid not in allowed_chunk_ids:
+                raise LLMNonRetryableError(
+                    "INVALID_CITATION_ID",
+                    "Model cited an unknown or inactive source chunk.",
+                )
+            if cid not in seen:
+                seen.add(cid)
+                deduped_ids.append(cid)
+        return deduped_ids
+
     @classmethod
     def _parse_and_validate_rag_answer(
         cls, raw_text: str, *, allowed_chunk_ids: set[str]
@@ -278,18 +391,9 @@ class LLMService:
                 "Model RAG output failed schema validation.",
             ) from exc
 
-        deduped_ids: list[str] = []
-        seen: set[str] = set()
-        for raw_id in schema_out.citation_chunk_ids:
-            cid = raw_id.strip()
-            if cid not in allowed_chunk_ids:
-                raise LLMNonRetryableError(
-                    "INVALID_CITATION_ID",
-                    "Model cited an unknown or inactive source chunk.",
-                )
-            if cid not in seen:
-                seen.add(cid)
-                deduped_ids.append(cid)
+        deduped_ids = cls._validate_citation_ids(
+            schema_out.citation_chunk_ids, allowed_chunk_ids=allowed_chunk_ids
+        )
 
         answer = schema_out.answer.strip()
         if schema_out.abstained:
@@ -311,4 +415,37 @@ class LLMService:
             answer=answer,
             citation_chunk_ids=deduped_ids,
             abstained=schema_out.abstained,
+        )
+
+    @classmethod
+    def _parse_and_validate_draft(
+        cls, raw_text: str, *, allowed_chunk_ids: set[str]
+    ) -> DraftGenerationPayload:
+        parsed = cls._decode_json_object(
+            raw_text,
+            error_code="INVALID_DRAFT_SCHEMA",
+            refusal_msg="Model refused to generate draft reply.",
+        )
+        try:
+            draft_out = DraftGenerationPayload.model_validate(parsed)
+        except ValidationError as exc:
+            raise LLMNonRetryableError(
+                "INVALID_DRAFT_SCHEMA",
+                "Model draft output failed schema validation.",
+            ) from exc
+
+        deduped_ids = cls._validate_citation_ids(
+            draft_out.citation_chunk_ids, allowed_chunk_ids=allowed_chunk_ids
+        )
+        if not draft_out.abstained and not deduped_ids:
+            raise LLMNonRetryableError(
+                "INVALID_GROUNDING",
+                "Non-abstaining draft must cite at least one approved source chunk.",
+            )
+
+        return DraftGenerationPayload(
+            body=draft_out.body,
+            citation_chunk_ids=deduped_ids,
+            abstained=draft_out.abstained,
+            clarification_needed=draft_out.clarification_needed,
         )

@@ -11,6 +11,7 @@ from app.models.user import User
 
 ActorRole = Literal["admin", "reviewer"]
 LOCAL_DEFAULT_ADMIN_EMAIL = "admin@leadops.local"
+LOCAL_DEFAULT_REVIEWER_EMAIL = "reviewer@leadops.local"
 
 
 @dataclass(frozen=True)
@@ -52,23 +53,28 @@ def require_admin(actor: Actor = Depends(get_current_actor)) -> Actor:
 
 
 def resolve_actor_user_id(db: Session, actor: Actor) -> UUID:
-    """Resolve a persisted User ID for audit foreign keys such as documents.created_by."""
+    """Resolve a persisted User ID for audit foreign keys such as documents.created_by or reviews.reviewer_id."""
     if actor.user_id is not None:
         existing = db.get(User, actor.user_id)
         if existing is None:
             raise DomainError(403, "UNKNOWN_ACTOR", "Referenced user does not exist.")
         return existing.id
 
-    stmt = select(User).where(User.email == LOCAL_DEFAULT_ADMIN_EMAIL)
-    default_admin = db.scalars(stmt).first()
-    if default_admin is not None:
-        return default_admin.id
-
-    default_admin = User(
-        email=LOCAL_DEFAULT_ADMIN_EMAIL,
-        password_hash="!local-dev-placeholder",
-        role="admin",
+    default_email = (
+        LOCAL_DEFAULT_REVIEWER_EMAIL
+        if actor.role == "reviewer"
+        else LOCAL_DEFAULT_ADMIN_EMAIL
     )
-    db.add(default_admin)
+    stmt = select(User).where(User.email == default_email)
+    default_user = db.scalars(stmt).first()
+    if default_user is not None:
+        return default_user.id
+
+    default_user = User(
+        email=default_email,
+        password_hash="!local-dev-placeholder",
+        role=actor.role,
+    )
+    db.add(default_user)
     db.flush()
-    return default_admin.id
+    return default_user.id

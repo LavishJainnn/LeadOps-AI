@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     embedding_dim: int = 1536
     extraction_prompt_version: str = "extract-v1"
     rag_prompt_version: str = "rag-v1"
+    draft_prompt_version: str = "draft-v1"
     llm_max_retries: int = 2
     llm_retry_base_delay_seconds: float = 0.5
     llm_max_output_tokens: int = 1024
