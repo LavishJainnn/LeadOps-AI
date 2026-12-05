@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.dependencies.actor import Actor, get_current_actor
 from app.schemas.common import ErrorResponse
 from app.schemas.ingest import IngestResponse, WebIngestPayload
 from app.schemas.lead import ChannelType
@@ -69,6 +70,7 @@ def _ingest_with_validation(
 def ingest_web_form(
     payload: WebIngestPayload,
     response: Response,
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
     service: IngestionService = Depends(get_ingestion_service),
 ) -> IngestResponse:
@@ -94,6 +96,7 @@ def ingest_channel_event(
     channel: ChannelType,
     raw_payload: dict[str, Any],
     response: Response,
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
     service: IngestionService = Depends(get_ingestion_service),
 ) -> IngestResponse:

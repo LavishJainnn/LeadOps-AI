@@ -12,9 +12,9 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/leadops_ai"
 
-    # Gemini 3.8 API configuration
+    # Gemini API configuration
     gemini_api_key: str = ""
-    llm_model: str = "gemini-3.8-flash"
+    llm_model: str = "gemini-3.1-flash-lite"
     embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 1536
     extraction_prompt_version: str = "extract-v1"
@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     embedding_batch_size: int = 32
 
     jwt_secret: str = "change-me-to-a-long-random-secret"
-    api_timeout_seconds: int = 20
+    api_timeout_seconds: int = 45
     log_level: str = "INFO"
     cors_origins: list[str] = [
         "http://localhost:5173",

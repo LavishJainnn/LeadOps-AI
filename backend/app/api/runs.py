@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.ai.embeddings import EmbeddingService
 from app.ai.llm_service import LLMService
 from app.db import get_db
+from app.dependencies.actor import Actor, get_current_actor
 from app.dependencies.rag import (
     get_document_repository,
     get_draft_repository,
@@ -35,6 +36,7 @@ def list_events(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     identity_conflict: bool | None = Query(default=None),
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
 ) -> EventListResponse:
     """Return paginated event summaries without exposing raw source payloads."""
@@ -71,6 +73,7 @@ def get_llm_service() -> LLMService:
 )
 def extract_event_requirements(
     event_id: UUID,
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
     llm_service: LLMService = Depends(get_llm_service),
 ) -> RunResponse:
@@ -94,6 +97,7 @@ def extract_event_requirements(
 )
 def process_event(
     event_id: UUID,
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
     llm_service: LLMService = Depends(get_llm_service),
     embedding_service: EmbeddingService = Depends(get_embedding_service),
@@ -128,6 +132,7 @@ def process_event(
 )
 def get_run(
     run_id: UUID,
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
 ) -> RunResponse:
     """Return run state, validated extraction, safe error code, and latency."""

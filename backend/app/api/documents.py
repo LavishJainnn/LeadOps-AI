@@ -6,7 +6,12 @@ from sqlalchemy.orm import Session
 from app.ai.embeddings import EmbeddingService
 from app.config import get_settings
 from app.db import get_db
-from app.dependencies.actor import Actor, require_admin, resolve_actor_user_id
+from app.dependencies.actor import (
+    Actor,
+    get_current_actor,
+    require_admin,
+    resolve_actor_user_id,
+)
 from app.dependencies.rag import get_document_repository, get_embedding_service
 from app.repositories.document_repository import DocumentRepository
 from app.schemas.common import ErrorResponse
@@ -70,6 +75,7 @@ def list_documents(
     offset: int = Query(default=0, ge=0),
     state: DocumentState | None = Query(default=None),
     source: str | None = Query(default=None, max_length=255),
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
     doc_repo: DocumentRepository = Depends(get_document_repository),
 ) -> DocumentListResponse:

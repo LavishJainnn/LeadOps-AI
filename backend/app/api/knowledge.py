@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.ai.embeddings import EmbeddingService
 from app.ai.llm_service import LLMService
 from app.db import get_db
+from app.dependencies.actor import Actor, get_current_actor
 from app.dependencies.rag import (
     get_document_repository,
     get_embedding_service,
@@ -30,6 +31,7 @@ router = APIRouter(prefix="/knowledge", tags=["knowledge"])
 )
 def ask_knowledge(
     payload: KnowledgeAskRequest,
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
     embedding_service: EmbeddingService = Depends(get_embedding_service),
     llm_service: LLMService = Depends(get_rag_llm_service),

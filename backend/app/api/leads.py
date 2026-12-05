@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.dependencies.actor import Actor, get_current_actor
 from app.repositories.run_repository import RunRepository
 from app.schemas.common import ErrorResponse
 from app.schemas.extraction import RunResponse, StoredLeadExtraction
@@ -31,7 +32,11 @@ run_repository = RunRepository()
     responses={409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
     summary="Create a lead",
 )
-def create_lead(payload: LeadCreate, db: Session = Depends(get_db)) -> LeadResponse:
+def create_lead(
+    payload: LeadCreate,
+    _actor: Actor = Depends(get_current_actor),
+    db: Session = Depends(get_db),
+) -> LeadResponse:
     """Create a new lead record with conservative email/phone uniqueness checks."""
     lead = lead_service.create_lead(db, payload)
     return LeadResponse.model_validate(lead)
@@ -50,6 +55,7 @@ def list_leads(
     q: str | None = Query(default=None, max_length=200),
     date_from: datetime | None = Query(default=None),
     date_to: datetime | None = Query(default=None),
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
 ) -> LeadListResponse:
     """Return paginated lead summaries with optional status, channel, date, and text filters."""
@@ -77,7 +83,11 @@ def list_leads(
     responses={404: {"model": ErrorResponse}},
     summary="Get lead detail",
 )
-def get_lead(lead_id: UUID, db: Session = Depends(get_db)) -> LeadDetailResponse:
+def get_lead(
+    lead_id: UUID,
+    _actor: Actor = Depends(get_current_actor),
+    db: Session = Depends(get_db),
+) -> LeadDetailResponse:
     """Return a single lead along with linked events, drafts, and latest run state."""
     lead = lead_service.get_lead_detail(db, lead_id)
     events = sorted(lead.events, key=lambda e: e.occurred_at, reverse=True)
@@ -119,6 +129,7 @@ def get_lead(lead_id: UUID, db: Session = Depends(get_db)) -> LeadDetailResponse
 def update_lead(
     lead_id: UUID,
     payload: LeadUpdate,
+    _actor: Actor = Depends(get_current_actor),
     db: Session = Depends(get_db),
 ) -> LeadResponse:
     """Partially update lead contact fields or review status."""
@@ -132,7 +143,11 @@ def update_lead(
     responses={404: {"model": ErrorResponse}},
     summary="Delete a lead",
 )
-def delete_lead(lead_id: UUID, db: Session = Depends(get_db)) -> Response:
+def delete_lead(
+    lead_id: UUID,
+    _actor: Actor = Depends(get_current_actor),
+    db: Session = Depends(get_db),
+) -> Response:
     """Delete an existing lead by ID."""
     lead_service.delete_lead(db, lead_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

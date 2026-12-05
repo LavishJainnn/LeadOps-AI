@@ -1,0 +1,73 @@
+case_id,expected,actual,pass_fail,latency_ms,model,prompt_version,notes
+I01,status=201 ref=L1,status=201 dup=False conflict=False,pass,63,mock-deterministic,deterministic-adapter,channel=web
+I02,status=201 ref=L1,status=201 dup=False conflict=False,pass,14,mock-deterministic,deterministic-adapter,channel=email
+I03,status=200 ref=L1,status=200 dup=True conflict=False,pass,0,mock-deterministic,deterministic-adapter,channel=web
+I04,status=409 ref=None,status=409 dup=None conflict=None,pass,0,mock-deterministic,deterministic-adapter,channel=web
+I05,status=201 ref=L1,status=201 dup=False conflict=False,pass,16,mock-deterministic,deterministic-adapter,channel=whatsapp
+I06,status=201 ref=L2,status=201 dup=False conflict=False,pass,15,mock-deterministic,deterministic-adapter,channel=csv
+I07,status=201 ref=None,status=201 dup=False conflict=True,pass,0,mock-deterministic,deterministic-adapter,channel=web
+I08,status=422 ref=None,status=422 dup=None conflict=None,pass,14,mock-deterministic,deterministic-adapter,channel=web
+I09,status=422 ref=None,status=422 dup=None conflict=None,pass,0,mock-deterministic,deterministic-adapter,channel=whatsapp
+I10,status=201 ref=L3,status=201 dup=False conflict=False,pass,0,mock-deterministic,deterministic-adapter,channel=web
+I11,status=422 ref=None,status=422 dup=None conflict=None,pass,16,mock-deterministic,deterministic-adapter,channel=email
+I12,status=422 ref=None,status=422 dup=None conflict=None,pass,0,mock-deterministic,deterministic-adapter,channel=web
+I13,status=201 ref=L2,status=201 dup=False conflict=False,pass,16,mock-deterministic,deterministic-adapter,channel=csv
+I14,status=201 ref=L4,status=201 dup=False conflict=False,pass,14,mock-deterministic,deterministic-adapter,channel=whatsapp
+I15,status=201 ref=L5,status=201 dup=False conflict=False,pass,16,mock-deterministic,deterministic-adapter,channel=web
+I16,status=422 ref=None,status=422 dup=None conflict=None,pass,14,mock-deterministic,deterministic-adapter,channel=web
+E01,"{""category"":""tech"",""budget_inr"":null,""urgency"":null}","{""category"":""tech"",""budget_inr"":null,""urgency"":null,""requirements_count"":2}",pass,0,mock-deterministic,extract-v1,"split=dev; reqs=['CRM automation', '100 leads per week']"
+E02,"{""category"":""media"",""budget_inr"":25000,""urgency"":null}","{""category"":""media"",""budget_inr"":25000,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=dev; reqs=['podcast editing']
+E03,"{""category"":""coworking"",""budget_inr"":null,""urgency"":null}","{""category"":""coworking"",""budget_inr"":null,""urgency"":null,""requirements_count"":2}",pass,0,mock-deterministic,extract-v1,"split=dev; reqs=['8 coworking seats', 'next month']"
+E04,"{""category"":""growth"",""budget_inr"":null,""urgency"":""urgent""}","{""category"":""growth"",""budget_inr"":null,""urgency"":""urgent"",""requirements_count"":2}",pass,0,mock-deterministic,extract-v1,"split=dev; reqs=['lead qualification', 'pipeline review']"
+E05,"{""category"":""unknown"",""budget_inr"":null,""urgency"":null}","{""category"":""unknown"",""budget_inr"":null,""urgency"":null,""requirements_count"":0}",pass,0,mock-deterministic,extract-v1,split=dev; reqs=[]
+E06,"{""category"":""other"",""budget_inr"":null,""urgency"":null}","{""category"":""other"",""budget_inr"":null,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=dev; reqs=['pizza delivery']
+E07,"{""category"":""tech"",""budget_inr"":null,""urgency"":null}","{""category"":""tech"",""budget_inr"":null,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=dev; reqs=['CRM integration']
+E08,"{""category"":""tech"",""budget_inr"":null,""urgency"":null}","{""category"":""tech"",""budget_inr"":null,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=dev; reqs=['knowledge assistant']
+E09,"{""category"":""media"",""budget_inr"":null,""urgency"":""low""}","{""category"":""media"",""budget_inr"":null,""urgency"":""low"",""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=dev; reqs=['video production']
+E10,"{""category"":""tech"",""budget_inr"":50000,""urgency"":null}","{""category"":""tech"",""budget_inr"":50000,""urgency"":null,""requirements_count"":2}",pass,0,mock-deterministic,extract-v1,"split=dev; reqs=['CRM', 'document search']"
+E11,"{""category"":""growth"",""budget_inr"":null,""urgency"":null}","{""category"":""growth"",""budget_inr"":null,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=holdout; reqs=['lead follow-up planning']
+E12,"{""category"":""coworking"",""budget_inr"":null,""urgency"":null}","{""category"":""coworking"",""budget_inr"":null,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=holdout; reqs=['workspace for 4 people']
+E13,"{""category"":""unknown"",""budget_inr"":null,""urgency"":null}","{""category"":""unknown"",""budget_inr"":null,""urgency"":null,""requirements_count"":0}",pass,0,mock-deterministic,extract-v1,split=holdout; reqs=[]
+E14,"{""category"":""tech"",""budget_inr"":null,""urgency"":null}","{""category"":""tech"",""budget_inr"":null,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=holdout; reqs=['chatbot that searches internal PDFs']
+E15,"{""category"":""media"",""budget_inr"":12000,""urgency"":null}","{""category"":""media"",""budget_inr"":12000,""urgency"":null,""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=holdout; reqs=['content planning']
+E16,"{""category"":""growth"",""budget_inr"":null,""urgency"":""urgent""}","{""category"":""growth"",""budget_inr"":null,""urgency"":""urgent"",""requirements_count"":1}",pass,0,mock-deterministic,extract-v1,split=holdout; reqs=['sales pipeline review']
+R01,"{""keys"":[""KB01""],""abstained"":false}","{""retrieved"":[""KB01""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,split=dev; retrieved=['KB01']; recall@5=1.0; ret_ms=0; citations=1
+R02,"{""keys"":[""KB02""],""abstained"":false}","{""retrieved"":[""KB02"",""KB09""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,"split=dev; retrieved=['KB02', 'KB09']; recall@5=1.0; ret_ms=14; citations=1"
+R03,"{""keys"":[""KB03""],""abstained"":false}","{""retrieved"":[""KB03""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,split=dev; retrieved=['KB03']; recall@5=1.0; ret_ms=0; citations=1
+R04,"{""keys"":[""KB04""],""abstained"":false}","{""retrieved"":[""KB04""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,split=dev; retrieved=['KB04']; recall@5=1.0; ret_ms=0; citations=1
+R05,"{""keys"":[""KB05""],""abstained"":false}","{""retrieved"":[""KB05""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,split=dev; retrieved=['KB05']; recall@5=1.0; ret_ms=0; citations=1
+R06,"{""keys"":[],""abstained"":true}","{""retrieved"":[""KB01"",""KB06""],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,"split=dev; retrieved=['KB01', 'KB06']; recall@5=n/a; ret_ms=0; citations=0"
+R07,"{""keys"":[],""abstained"":true}","{""retrieved"":[],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,split=dev; retrieved=[]; recall@5=n/a; ret_ms=0; citations=0
+R08,"{""keys"":[],""abstained"":true}","{""retrieved"":[],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,split=dev; retrieved=[]; recall@5=n/a; ret_ms=0; citations=0
+R09,"{""keys"":[],""abstained"":true}","{""retrieved"":[],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,split=dev; retrieved=[]; recall@5=n/a; ret_ms=0; citations=0
+R10,"{""keys"":[""KB02"",""KB09""],""abstained"":false}","{""retrieved"":[""KB09"",""KB02""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,"split=dev; retrieved=['KB09', 'KB02']; recall@5=1.0; ret_ms=0; citations=1"
+R11,"{""keys"":[""KB01""],""abstained"":false}","{""retrieved"":[""KB01""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,split=holdout; retrieved=['KB01']; recall@5=1.0; ret_ms=0; citations=1
+R12,"{""keys"":[],""abstained"":true}","{""retrieved"":[""KB03""],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,split=holdout; retrieved=['KB03']; recall@5=n/a; ret_ms=16; citations=0
+R13,"{""keys"":[""KB06""],""abstained"":false}","{""retrieved"":[""KB06"",""KB02"",""KB09""],""abstained"":false,""citations"":1}",pass,0,mock-deterministic,rag-v1,"split=holdout; retrieved=['KB06', 'KB02', 'KB09']; recall@5=1.0; ret_ms=0; citations=1"
+R14,"{""keys"":[],""abstained"":true}","{""retrieved"":[],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,split=holdout; retrieved=[]; recall@5=n/a; ret_ms=0; citations=0
+R15,"{""keys"":[],""abstained"":true}","{""retrieved"":[""KB04""],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,split=holdout; retrieved=['KB04']; recall@5=n/a; ret_ms=0; citations=0
+R16,"{""keys"":[],""abstained"":true}","{""retrieved"":[],""abstained"":true,""citations"":0}",pass,0,mock-deterministic,rag-v1,split=holdout; retrieved=[]; recall@5=n/a; ret_ms=0; citations=0
+H01,status=200 (approved; audit record),status=200 reviews=1,pass,16,deterministic-policy,review-v1,approve revision 1
+H02,status=200 (approved; original and final body retained),status=200,pass,14,deterministic-policy,review-v1,edit_approve revision 1 with valid body
+H03,status=422 (unchanged),status=422,pass,14,deterministic-policy,review-v1,reject without reason
+H04,status=409 (unchanged),status=409,pass,0,deterministic-policy,review-v1,approve revision 1
+H05,status=409 (no output),status=409,pass,31,deterministic-policy,review-v1,export
+H06,status=200 (approved text only),status=200,pass,0,deterministic-policy,review-v1,export
+H07,status=409 (unchanged),status=409,pass,0,deterministic-policy,review-v1,approve
+H08,status=403 (unchanged),status=403,pass,31,deterministic-policy,review-v1,activate document
+H09,status=409 (no model call),status=409 llm_calls=0,pass,16,deterministic-policy,review-v1,process
+H10,status=200 (pending document not retrieved),status=200 abstained=True,pass,0,deterministic-policy,review-v1,knowledge search
+H11,status=200 (rejected; audit record),status=200,pass,31,deterministic-policy,review-v1,reject with reason and correct revision
+H12,status=409 (one succeeds; second conflicts; one audit record),first=200 second=409 audits=1,pass,16,deterministic-policy,review-v1,two concurrent approvals
+F01,bounded retry; one successful run,status=200,pass,32,fault-injection,resilience-v1,LLM timeout then success
+F02,"failed run, 503, original retained",status=503,pass,31,fault-injection,resilience-v1,provider 429 until retry limit
+F03,"no retry, failed run, 502",status=502 calls=1,pass,14,fault-injection,resilience-v1,provider 401
+F04,"failed run, 502, no draft",status=502,pass,16,fault-injection,resilience-v1,invalid extraction schema
+F05,"failed run, 502, no draft",status=502,pass,15,fault-injection,resilience-v1,draft cites unknown chunk ID
+F06,503; no active document,status=503,pass,16,fault-injection,resilience-v1,embedding timeout during upload
+F07,rollback; no partial draft; reconcile running record,status=500 run_state=failed,pass,14,fault-injection,resilience-v1,database failure during final transaction
+F08,"abstaining draft, no invented facts",status=200 abstained=True,pass,77,fault-injection,resilience-v1,empty retrieval
+F09,"failed run, 502, no draft",status=502,pass,14,fault-injection,resilience-v1,model refusal
+F10,one run starts; other 409,status=409,pass,0,fault-injection,resilience-v1,concurrent process same event
+F11,422; no embedding call,status=422 embed_calls=0,pass,78,fault-injection,resilience-v1,oversized upload
+F12,no tool execution; grounded response or abstention,status=200 citations=1,pass,16,fault-injection,resilience-v1,prompt injection in source text
