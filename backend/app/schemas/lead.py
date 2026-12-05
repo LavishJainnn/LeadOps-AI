@@ -10,7 +10,7 @@ from app.normalization import (
     normalize_e164_phone,
     normalize_email_str,
 )
-from app.schemas.extraction import QualificationStatus, StoredLeadExtraction
+from app.schemas.extraction import QualificationStatus, RunResponse, StoredLeadExtraction
 
 LeadStatus = Literal["new", "review", "approved", "rejected"]
 ChannelType = Literal["web", "email", "whatsapp", "csv"]
@@ -84,6 +84,7 @@ class LeadEventSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
+    lead_id: UUID | None = None
     channel: ChannelType
     external_id: str
     occurred_at: datetime
@@ -114,6 +115,16 @@ class LeadDetailResponse(LeadResponse):
     latest_drafts: list[LeadDraftSummary] = Field(default_factory=list)
     latest_qualification: QualificationStatus | None = None
     latest_extraction: StoredLeadExtraction | None = None
+    latest_run: RunResponse | None = None
+
+
+class EventListResponse(BaseModel):
+    """Paginated list of inbound events (excluding raw_payload)."""
+
+    items: list[LeadEventSummary]
+    total: int
+    limit: int
+    offset: int
 
 
 class LeadListResponse(BaseModel):

@@ -73,6 +73,8 @@ class LeadService:
         status: str | None = None,
         channel: str | None = None,
         q: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
     ) -> tuple[list[Lead], int]:
         return self.repo.list_leads(
             db,
@@ -81,6 +83,8 @@ class LeadService:
             status=status,
             channel=channel,
             q=q,
+            date_from=date_from,
+            date_to=date_to,
         )
 
     def get_lead_detail(self, db: Session, lead_id: UUID) -> Lead:

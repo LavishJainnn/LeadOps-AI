@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response, status
@@ -6,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.repositories.run_repository import RunRepository
 from app.schemas.common import ErrorResponse
-from app.schemas.extraction import StoredLeadExtraction
+from app.schemas.extraction import RunResponse, StoredLeadExtraction
 from app.schemas.lead import (
     ChannelType,
     LeadCreate,
@@ -47,9 +48,11 @@ def list_leads(
     lead_status: LeadStatus | None = Query(default=None, alias="status"),
     channel: ChannelType | None = Query(default=None),
     q: str | None = Query(default=None, max_length=200),
+    date_from: datetime | None = Query(default=None),
+    date_to: datetime | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> LeadListResponse:
-    """Return paginated lead summaries with optional status, channel, and text filters."""
+    """Return paginated lead summaries with optional status, channel, date, and text filters."""
     items, total = lead_service.list_leads(
         db,
         limit=limit,
@@ -57,6 +60,8 @@ def list_leads(
         status=lead_status,
         channel=channel,
         q=q,
+        date_from=date_from,
+        date_to=date_to,
     )
     return LeadListResponse(
         items=[LeadResponse.model_validate(item) for item in items],
@@ -73,14 +78,15 @@ def list_leads(
     summary="Get lead detail",
 )
 def get_lead(lead_id: UUID, db: Session = Depends(get_db)) -> LeadDetailResponse:
-    """Return a single lead along with linked events and drafts."""
+    """Return a single lead along with linked events, drafts, and latest run state."""
     lead = lead_service.get_lead_detail(db, lead_id)
     events = sorted(lead.events, key=lambda e: e.occurred_at, reverse=True)
     drafts = sorted(lead.drafts, key=lambda d: d.created_at, reverse=True)
-    latest_run = run_repository.get_latest_succeeded_for_lead(db, lead.id)
+    latest_succeeded_run = run_repository.get_latest_succeeded_for_lead(db, lead.id)
+    latest_run = run_repository.get_latest_for_lead(db, lead.id)
     latest_extraction = (
-        StoredLeadExtraction.model_validate(latest_run.extraction)
-        if latest_run is not None and latest_run.extraction is not None
+        StoredLeadExtraction.model_validate(latest_succeeded_run.extraction)
+        if latest_succeeded_run is not None and latest_succeeded_run.extraction is not None
         else None
     )
     return LeadDetailResponse(
@@ -96,6 +102,7 @@ def get_lead(lead_id: UUID, db: Session = Depends(get_db)) -> LeadDetailResponse
         latest_drafts=drafts,  # type: ignore[arg-type]
         latest_qualification=latest_extraction.qualification if latest_extraction else None,
         latest_extraction=latest_extraction,
+        latest_run=RunResponse.model_validate(latest_run) if latest_run is not None else None,
     )
 
 

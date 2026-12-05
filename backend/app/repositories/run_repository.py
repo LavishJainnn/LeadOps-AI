@@ -23,6 +23,16 @@ class RunRepository:
         stmt = select(Run).where(Run.event_id == event_id, Run.state == "running")
         return db.scalars(stmt).first()
 
+    def get_latest_for_lead(self, db: Session, lead_id: UUID) -> Run | None:
+        stmt = (
+            select(Run)
+            .join(Event, Run.event_id == Event.id)
+            .where(Event.lead_id == lead_id)
+            .order_by(Run.created_at.desc())
+            .limit(1)
+        )
+        return db.scalars(stmt).first()
+
     def get_latest_succeeded_for_lead(self, db: Session, lead_id: UUID) -> Run | None:
         stmt = (
             select(Run)

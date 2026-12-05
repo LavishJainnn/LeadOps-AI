@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings import EmbeddingService
@@ -13,14 +13,43 @@ from app.dependencies.rag import (
 )
 from app.repositories.document_repository import DocumentRepository
 from app.repositories.draft_repository import DraftRepository
+from app.repositories.event_repository import EventRepository
 from app.schemas.common import ErrorResponse
 from app.schemas.draft import ProcessEventResponse
 from app.schemas.extraction import RunResponse
+from app.schemas.lead import EventListResponse, LeadEventSummary
 from app.services.extraction_service import ExtractionService
 from app.services.processing_service import ProcessingService
 from app.services.review_service import ReviewService
 
 router = APIRouter(tags=["extraction"])
+event_repository = EventRepository()
+
+
+@router.get(
+    "/events",
+    response_model=EventListResponse,
+    summary="List inbound events (optionally filtered by identity_conflict)",
+)
+def list_events(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    identity_conflict: bool | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> EventListResponse:
+    """Return paginated event summaries without exposing raw source payloads."""
+    items, total = event_repository.list_events(
+        db,
+        limit=limit,
+        offset=offset,
+        identity_conflict=identity_conflict,
+    )
+    return EventListResponse(
+        items=[LeadEventSummary.model_validate(item) for item in items],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 def get_llm_service() -> LLMService:

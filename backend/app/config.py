@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     jwt_secret: str = "change-me-to-a-long-random-secret"
     api_timeout_seconds: int = 20
     log_level: str = "INFO"
+    cors_origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
     @field_validator("database_url", mode="before")
     @classmethod

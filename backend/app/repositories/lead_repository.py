@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, or_, select
@@ -43,12 +44,18 @@ class LeadRepository:
         status: str | None = None,
         channel: str | None = None,
         q: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
     ) -> tuple[list[Lead], int]:
         filters = []
         if status is not None:
             filters.append(Lead.status == status)
         if channel is not None:
             filters.append(Lead.events.any(Event.channel == channel))
+        if date_from is not None:
+            filters.append(Lead.updated_at >= date_from)
+        if date_to is not None:
+            filters.append(Lead.updated_at <= date_to)
         if q:
             pattern = f"%{q.strip()}%"
             filters.append(

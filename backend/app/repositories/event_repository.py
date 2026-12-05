@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.event import Event
@@ -25,3 +25,28 @@ class EventRepository:
             Event.external_id == external_id,
         )
         return db.scalars(stmt).first()
+
+    def list_events(
+        self,
+        db: Session,
+        *,
+        limit: int,
+        offset: int,
+        identity_conflict: bool | None = None,
+    ) -> tuple[list[Event], int]:
+        filters = []
+        if identity_conflict is not None:
+            filters.append(Event.identity_conflict.is_(identity_conflict))
+
+        count_stmt = select(func.count()).select_from(Event).where(*filters)
+        total = db.scalar(count_stmt) or 0
+
+        items_stmt = (
+            select(Event)
+            .where(*filters)
+            .order_by(Event.occurred_at.desc(), Event.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        items = list(db.scalars(items_stmt).all())
+        return items, total
