@@ -1,9 +1,12 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.api.documents import router as documents_router
 from app.api.health import router as health_router
 from app.api.ingest import router as ingest_router
+from app.api.knowledge import router as knowledge_router
 from app.api.leads import router as leads_router
+from app.api.runs import router as runs_router
 from app.config import get_settings
 from app.exceptions import DomainError
 
@@ -31,6 +34,9 @@ def create_app() -> FastAPI:
     application.include_router(health_router, prefix=settings.api_v1_prefix)
     application.include_router(ingest_router, prefix=settings.api_v1_prefix)
     application.include_router(leads_router, prefix=settings.api_v1_prefix)
+    application.include_router(runs_router, prefix=settings.api_v1_prefix)
+    application.include_router(documents_router, prefix=settings.api_v1_prefix)
+    application.include_router(knowledge_router, prefix=settings.api_v1_prefix)
 
     return application
 

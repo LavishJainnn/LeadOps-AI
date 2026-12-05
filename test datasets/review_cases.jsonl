@@ -1,0 +1,12 @@
+{"case_id": "H01", "setup": "pending draft revision 1", "action": "approve revision 1", "expected_status": 200, "expected_effect": "approved; audit record"}
+{"case_id": "H02", "setup": "pending draft revision 1", "action": "edit_approve revision 1 with valid body", "expected_status": 200, "expected_effect": "approved; original and final body retained"}
+{"case_id": "H03", "setup": "pending draft revision 1", "action": "reject without reason", "expected_status": 422, "expected_effect": "unchanged"}
+{"case_id": "H04", "setup": "pending draft revision 2", "action": "approve revision 1", "expected_status": 409, "expected_effect": "unchanged"}
+{"case_id": "H05", "setup": "pending draft", "action": "export", "expected_status": 409, "expected_effect": "no output"}
+{"case_id": "H06", "setup": "approved draft", "action": "export", "expected_status": 200, "expected_effect": "approved text only"}
+{"case_id": "H07", "setup": "rejected draft", "action": "approve", "expected_status": 409, "expected_effect": "unchanged"}
+{"case_id": "H08", "setup": "reviewer role", "action": "activate document", "expected_status": 403, "expected_effect": "unchanged"}
+{"case_id": "H09", "setup": "identity conflict event", "action": "process", "expected_status": 409, "expected_effect": "no model call"}
+{"case_id": "H10", "setup": "pending document", "action": "knowledge search", "expected_status": 200, "expected_effect": "pending document not retrieved"}
+{"case_id": "H11", "setup": "pending draft", "action": "reject with reason and correct revision", "expected_status": 200, "expected_effect": "rejected; audit record"}
+{"case_id": "H12", "setup": "pending draft", "action": "two concurrent approvals", "expected_status": 409, "expected_effect": "one succeeds; second conflicts; one audit record"}

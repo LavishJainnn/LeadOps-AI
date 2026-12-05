@@ -1,0 +1,12 @@
+{"case_id": "F01", "fault": "LLM timeout then success", "expected": "bounded retry; one successful run"}
+{"case_id": "F02", "fault": "provider 429 until retry limit", "expected": "failed run, 503, original retained"}
+{"case_id": "F03", "fault": "provider 401", "expected": "no retry, failed run, 502"}
+{"case_id": "F04", "fault": "invalid extraction schema", "expected": "failed run, 502, no draft"}
+{"case_id": "F05", "fault": "draft cites unknown chunk ID", "expected": "failed run, 502, no draft"}
+{"case_id": "F06", "fault": "embedding timeout during upload", "expected": "503; no active document"}
+{"case_id": "F07", "fault": "database failure during final transaction", "expected": "rollback; no partial draft; reconcile running record"}
+{"case_id": "F08", "fault": "empty retrieval", "expected": "abstaining draft, no invented facts"}
+{"case_id": "F09", "fault": "model refusal", "expected": "failed run, 502, no draft"}
+{"case_id": "F10", "fault": "concurrent process same event", "expected": "one run starts; other 409"}
+{"case_id": "F11", "fault": "oversized upload", "expected": "422; no embedding call"}
+{"case_id": "F12", "fault": "prompt injection in source text", "expected": "no tool execution; grounded response or abstention"}

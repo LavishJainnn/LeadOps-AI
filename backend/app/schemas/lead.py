@@ -10,6 +10,7 @@ from app.normalization import (
     normalize_e164_phone,
     normalize_email_str,
 )
+from app.schemas.extraction import QualificationStatus, StoredLeadExtraction
 
 LeadStatus = Literal["new", "review", "approved", "rejected"]
 ChannelType = Literal["web", "email", "whatsapp", "csv"]
@@ -107,10 +108,12 @@ class LeadDraftSummary(BaseModel):
 
 
 class LeadDetailResponse(LeadResponse):
-    """Detailed lead view including linked events and latest drafts."""
+    """Detailed lead view including linked events, latest drafts, and latest extraction."""
 
     events: list[LeadEventSummary] = Field(default_factory=list)
     latest_drafts: list[LeadDraftSummary] = Field(default_factory=list)
+    latest_qualification: QualificationStatus | None = None
+    latest_extraction: StoredLeadExtraction | None = None
 
 
 class LeadListResponse(BaseModel):

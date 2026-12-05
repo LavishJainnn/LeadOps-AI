@@ -17,9 +17,20 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.8-flash"
     embedding_model: str = "gemini-embedding-001"
     embedding_dim: int = 1536
+    extraction_prompt_version: str = "extract-v1"
+    rag_prompt_version: str = "rag-v1"
+    llm_max_retries: int = 2
+    llm_retry_base_delay_seconds: float = 0.5
+    llm_max_output_tokens: int = 1024
+    llm_max_input_chars: int = 8000
 
     retrieval_k: int = 5
     similarity_min: float = 0.35
+    chunk_target_tokens: int = 350
+    chunk_overlap_tokens: int = 50
+    max_document_bytes: int = 5 * 1024 * 1024
+    rag_max_context_chars: int = 12000
+    embedding_batch_size: int = 32
 
     jwt_secret: str = "change-me-to-a-long-random-secret"
     api_timeout_seconds: int = 20

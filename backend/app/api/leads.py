@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.repositories.run_repository import RunRepository
 from app.schemas.common import ErrorResponse
+from app.schemas.extraction import StoredLeadExtraction
 from app.schemas.lead import (
     ChannelType,
     LeadCreate,
@@ -18,6 +20,7 @@ from app.services.lead_service import LeadService
 
 router = APIRouter(prefix="/leads", tags=["leads"])
 lead_service = LeadService()
+run_repository = RunRepository()
 
 
 @router.post(
@@ -74,6 +77,12 @@ def get_lead(lead_id: UUID, db: Session = Depends(get_db)) -> LeadDetailResponse
     lead = lead_service.get_lead_detail(db, lead_id)
     events = sorted(lead.events, key=lambda e: e.occurred_at, reverse=True)
     drafts = sorted(lead.drafts, key=lambda d: d.created_at, reverse=True)
+    latest_run = run_repository.get_latest_succeeded_for_lead(db, lead.id)
+    latest_extraction = (
+        StoredLeadExtraction.model_validate(latest_run.extraction)
+        if latest_run is not None and latest_run.extraction is not None
+        else None
+    )
     return LeadDetailResponse(
         id=lead.id,
         name=lead.name,
@@ -85,6 +94,8 @@ def get_lead(lead_id: UUID, db: Session = Depends(get_db)) -> LeadDetailResponse
         updated_at=lead.updated_at,
         events=events,  # type: ignore[arg-type]
         latest_drafts=drafts,  # type: ignore[arg-type]
+        latest_qualification=latest_extraction.qualification if latest_extraction else None,
+        latest_extraction=latest_extraction,
     )
 
 
