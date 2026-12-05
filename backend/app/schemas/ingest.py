@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 import hashlib
 import json
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -163,3 +163,31 @@ class IngestResponse(BaseModel):
     identity_conflict: bool
     missing_contact: bool
     occurred_at: datetime
+
+
+class CsvImportRowResult(BaseModel):
+    """Per-row ingestion outcome returned by multipart CSV import."""
+
+    row_number: int
+    row_id: str | None = None
+    status: int
+    outcome: Literal["created", "duplicate", "conflict", "error"]
+    event_id: UUID | None = None
+    lead_id: UUID | None = None
+    duplicate: bool = False
+    identity_conflict: bool = False
+    missing_contact: bool = False
+    error_code: str | None = None
+    error_message: str | None = None
+
+
+class CsvImportResponse(BaseModel):
+    """Summary and ordered per-row results for multipart CSV import."""
+
+    filename: str
+    total_rows: int
+    created_count: int
+    duplicate_count: int
+    conflict_count: int
+    error_count: int
+    results: list[CsvImportRowResult]

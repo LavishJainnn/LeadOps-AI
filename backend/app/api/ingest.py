@@ -15,6 +15,11 @@ router = APIRouter(prefix="/ingest", tags=["ingest"])
 ingestion_service = IngestionService()
 
 
+def get_ingestion_service() -> IngestionService:
+    """Dependency provider for IngestionService (overridable in tests)."""
+    return ingestion_service
+
+
 def _build_ingest_response(
     result: IngestionResult, response: Response
 ) -> IngestResponse:
@@ -36,12 +41,13 @@ def _build_ingest_response(
 def _ingest_with_validation(
     db: Session,
     *,
+    service: IngestionService,
     channel: ChannelType,
     raw_payload: dict[str, Any],
     response: Response,
 ) -> IngestResponse:
     try:
-        result = ingestion_service.ingest(
+        result = service.ingest(
             db, channel=channel, raw_payload=raw_payload
         )
     except ValidationError as exc:
@@ -64,11 +70,12 @@ def ingest_web_form(
     payload: WebIngestPayload,
     response: Response,
     db: Session = Depends(get_db),
+    service: IngestionService = Depends(get_ingestion_service),
 ) -> IngestResponse:
     """Normalize, validate, deduplicate, and store an inbound web-form enquiry."""
     raw_payload = payload.model_dump(exclude_unset=True)
     return _ingest_with_validation(
-        db, channel="web", raw_payload=raw_payload, response=response
+        db, service=service, channel="web", raw_payload=raw_payload, response=response
     )
 
 
@@ -88,8 +95,9 @@ def ingest_channel_event(
     raw_payload: dict[str, Any],
     response: Response,
     db: Session = Depends(get_db),
+    service: IngestionService = Depends(get_ingestion_service),
 ) -> IngestResponse:
     """Normalize, validate, deduplicate, and store an inbound enquiry from any channel."""
     return _ingest_with_validation(
-        db, channel=channel, raw_payload=raw_payload, response=response
+        db, service=service, channel=channel, raw_payload=raw_payload, response=response
     )

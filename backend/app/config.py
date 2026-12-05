@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     chunk_target_tokens: int = 350
     chunk_overlap_tokens: int = 50
     max_document_bytes: int = 5 * 1024 * 1024
+    max_csv_bytes: int = 5 * 1024 * 1024
+    max_csv_rows: int = 1000
     rag_max_context_chars: int = 12000
     embedding_batch_size: int = 32
 
